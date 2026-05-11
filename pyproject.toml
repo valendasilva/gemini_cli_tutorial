@@ -1,0 +1,36 @@
+[project]
+name = "sharp"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "valendasilva", email = "valentina.dasilva@pediosya.com"}
+]
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "google-cloud-aiplatform (>=1.135.0,<2.0.0)",
+    "deepeval (>=3.8.2,<4.0.0)",
+    "google-cloud-bigquery (>=3.40.0,<4.0.0)",
+    "google-cloud-bigquery-storage (>=2.36.0,<3.0.0)",
+    "pandas (>=2.0,<3.0)",
+    "pandas-gbq (>=0.33.0,<0.34.0)",
+    "pyarrow (>=23.0.0,<24.0.0)",
+    "matplotlib (>=3.10.8,<4.0.0)",
+    "seaborn (>=0.13.2,<0.14.0)",
+    "sentence-transformers (>=5.2.2,<6.0.0)",
+    "lightgbm (>=4.6.0,<5.0.0)",
+    "category-encoders (>=2.8.1,<2.9.0)",
+    "optuna (>=4.8.0,<5.0.0)",
+    "optuna-integration[lightgbm] (>=4.8.0,<5.0.0)"
+]
+
+[tool.poetry]
+package-mode = false
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[dependency-groups]
+dev = [
+    "ipykernel (>=7.1.0,<8.0.0)"
+]

@@ -1,0 +1,143 @@
+{
+  "title": "Push Open Propensity Dataset Documentation",
+  "executive_summary": "This dataset provides feature engineering for the Push Open Propensity model (P_OPEN), specifically targeting Food and Groceries CRM campaigns in selected countries.",
+  "dataset_purpose": "To predict the probability that a user will open a specific push notification based on historical CRM behavior, purchase affinity, and temporal factors.",
+  "final_output": {
+    "final_table": "peya-growth-and-onboarding.ml_cross.p_open_sharp_with_features_sampled",
+    "output_type": "Training/Inference Dataset",
+    "dataset_grain": "user_id + week_start_local + slot",
+    "partitioning": "date_week_start_local",
+    "clustering": "user_id"
+  },
+  "model_objective": "Predict whether a user will open a Food or Groceries push notification.",
+  "target_definition": {
+    "target_column": "target_open",
+    "target_type": "Binary",
+    "positive_class": "1 (Opened at least one push in the slot)",
+    "aggregation_level": "User-Week-Slot",
+    "caveats": "The target is calculated at the slot level, meaning if multiple pushes were sent, any open counts as a positive case."
+  },
+  "sql_pipeline_overview": [
+    {
+      "block_name": "selected_canvas",
+      "purpose": "Filters CRM canvases and categorizes them into Food (1), Groceries (2), or Other (3).",
+      "contribution": "Identifies relevant push notifications for the model."
+    },
+    {
+      "block_name": "push_events_base",
+      "purpose": "Base table of push events filtered by active users, selected countries, and specific time occasions (Breakfast, Lunch, etc.).",
+      "contribution": "Joins user and location data to events."
+    },
+    {
+      "block_name": "sampled_users",
+      "purpose": "Applies a 10% stratified sample of users using FARM_FINGERPRINT for deterministic consistency.",
+      "contribution": "Significantly reduces data volume for processing."
+    },
+    {
+      "block_name": "user_global_features",
+      "purpose": "Calculates the global open rate and total pushes sent in the last 30 days.",
+      "contribution": "Baseline propensity measure."
+    },
+    {
+      "block_name": "user_slot_affinity_features",
+      "purpose": "Calculates slot-specific affinity (open rate for the specific day_of_week + occasion combination).",
+      "contribution": "Day-time specific propensity measure."
+    },
+    {
+      "block_name": "user_push_balance_features",
+      "purpose": "Analyzes the ratio of Food vs Groceries pushes and assigns a user profile.",
+      "contribution": "Measures vertical preference in push interaction."
+    },
+    {
+      "block_name": "user_order_affinity_features",
+      "purpose": "Extracts 180-day purchase behavior by vertical (Food vs Groceries).",
+      "contribution": "Links CRM propensity with actual purchase history."
+    }
+  ],
+  "source_tables": [
+    {"table_name": "peya-datamarts-pro.dm_growth.dim_canvases"},
+    {"table_name": "peya-datamarts-pro.dm_growth.canvas_curated"},
+    {"table_name": "peya-bi-tools-pro.il_growth.agg_user_lifecycle"},
+    {"table_name": "peya-bi-tools-pro.il_core.dim_user"},
+    {"table_name": "peya-bi-tools-pro.il_core.dim_country"},
+    {"table_name": "peya-bi-tools-pro.il_core.dim_occasion"},
+    {"table_name": "peya-bi-tools-pro.il_core.fact_orders"},
+    {"table_name": "peya-bi-tools-pro.il_core.dim_currency_exchange"},
+    {"table_name": "peya-bi-tools-pro.il_growth.user_income"},
+    {"table_name": "peya-growth-and-onboarding.ml_cross.ltv_onboarded_users_3_months"}
+  ],
+  "features": [
+    {
+      "category": "CRM History",
+      "items": [
+        {
+          "name": "global_or_30d",
+          "meaning": "User's global push open rate in the last 30 days.",
+          "why_it_matters": "Measures general interest in push notifications."
+        },
+        {
+          "name": "slot_affinity_30d",
+          "meaning": "User's open rate for the specific slot in the last 30 days.",
+          "why_it_matters": "Identifies if the user is more likely to open at specific times."
+        }
+      ]
+    },
+    {
+      "category": "Recency",
+      "items": [
+        {
+          "name": "days_since_last_open",
+          "meaning": "Number of days since the user last opened a push notification.",
+          "why_it_matters": "Measures engagement decay."
+        }
+      ]
+    },
+    {
+      "category": "Purchase Affinity",
+      "items": [
+        {
+          "name": "food_order_ratio",
+          "meaning": "Ratio of Food orders relative to total orders in 180 days.",
+          "why_it_matters": "Indicates vertical preference for cross-selling."
+        }
+      ]
+    },
+    {
+      "category": "Temporal",
+      "items": [
+        {
+          "name": "is_payday_window",
+          "meaning": "Flag indicating if the date falls within a common payday window.",
+          "why_it_matters": "Captures seasonality in spending power."
+        }
+      ]
+    },
+    {
+      "category": "Demographics",
+      "items": [
+        {
+          "name": "income_level",
+          "meaning": "Mapped income level from LOW (1) to HIGH (5).",
+          "why_it_matters": "Segmentation based on purchasing power."
+        }
+      ]
+    }
+  ],
+  "filters_and_joins": [
+    "Countries: AR (3), CL (7), UY (18), PY (15)",
+    "Lifecycle: Active users only",
+    "Automation: CRM Automations only",
+    "Verticals: Food and Groceries",
+    "Occasions: Breakfast, Lunch, Snack, Dinner"
+  ],
+  "assumptions_and_risks": [
+    "10% sample is assumed representative of the active user base.",
+    "PIT (Point-In-Time) assumes local timezone synchronization between orders and CRM events.",
+    "Fixed occasion windows might overlap or vary by market."
+  ],
+  "recommended_checks": [
+    "Verify target_open distribution after sampling.",
+    "Check for feature leakage in the 30-day window joins.",
+    "Ensure clustering by user_id is effective for downstream training."
+  ]
+}
